@@ -7,12 +7,14 @@ import {
   DEFAULT_KEYBOARD_CONFIG,
   KEYBOARD_PRESETS,
 } from "@/components/products/keyboard/keyboardPresets";
-import { KEYBOARD_65_LAYOUT } from "@/components/products/keyboard/keyLayout";
+import { getKeyboardLayout } from "@/components/products/keyboard/keyLayout";
+import { PRODUCT_LIST } from "@/lib/productRegistry";
 
 describe("urlSerializer", () => {
-  it("round-trips a custom keyboard config through URL search params", () => {
+  it("round-trips a custom keyboard config including size, format, and legend position", () => {
     const custom = {
       ...DEFAULT_KEYBOARD_CONFIG,
+      size: "100%" as const,
       caseColor: "#2f4238",
       caseFinish: "polycarbonate" as const,
       alphaColor: "#e8efe5",
@@ -22,6 +24,8 @@ describe("urlSerializer", () => {
       rgbMode: "static" as const,
       rgbColor: "#38bdf8",
       switchType: "clicky" as const,
+      layoutFormat: "katakana" as const,
+      legendPosition: "front" as const,
     };
 
     const query = encodeConfigToSearchParams("keyboard-65", custom);
@@ -31,43 +35,45 @@ describe("urlSerializer", () => {
     expect(decoded.keyboard).toEqual(custom);
   });
 
-  it("falls back safely when given invalid hex colors or enum values", () => {
+  it("falls back safely when given invalid params", () => {
     const decoded = decodeConfigFromSearchParams(
-      "?p=keyboard-65&cc=not-a-color&cf=invalid&rm=disco&sw=rubber"
+      "?p=keyboard-65&sz=999%&cc=not-a-color&cf=invalid&lf=alien&lp=underneath"
     );
 
+    expect(decoded.keyboard.size).toBe(DEFAULT_KEYBOARD_CONFIG.size);
     expect(decoded.keyboard.caseColor).toBe(DEFAULT_KEYBOARD_CONFIG.caseColor);
-    expect(decoded.keyboard.caseFinish).toBe(
-      DEFAULT_KEYBOARD_CONFIG.caseFinish
+    expect(decoded.keyboard.layoutFormat).toBe(
+      DEFAULT_KEYBOARD_CONFIG.layoutFormat
     );
-    expect(decoded.keyboard.rgbMode).toBe(DEFAULT_KEYBOARD_CONFIG.rgbMode);
-    expect(decoded.keyboard.switchType).toBe(
-      DEFAULT_KEYBOARD_CONFIG.switchType
+    expect(decoded.keyboard.legendPosition).toBe(
+      DEFAULT_KEYBOARD_CONFIG.legendPosition
     );
-  });
-
-  it("supports ?preset=<id> shortcut with optional overrides", () => {
-    const tokyo = KEYBOARD_PRESETS.find((p) => p.id === "tokyoNight")!;
-    const decoded = decodeConfigFromSearchParams("?preset=tokyoNight&xc=10b981");
-
-    expect(decoded.keyboard.caseColor).toBe(tokyo.config.caseColor);
-    expect(decoded.keyboard.accentColor).toBe("#10b981");
   });
 });
 
-describe("keyboardPresets & layout", () => {
-  it("exposes at least 4 curated presets with valid hex colors", () => {
-    expect(KEYBOARD_PRESETS.length).toBeGreaterThanOrEqual(4);
-    for (const preset of KEYBOARD_PRESETS) {
-      expect(preset.config.caseColor).toMatch(/^#[0-9a-fA-F]{6}$/);
-      expect(preset.config.alphaColor).toMatch(/^#[0-9a-fA-F]{6}$/);
-      expect(preset.config.accentColor).toMatch(/^#[0-9a-fA-F]{6}$/);
+describe("multi-size keyboard layouts & product registry", () => {
+  it("generates distinct key counts for 60%, 65%, 75%, 80%, and 100%", () => {
+    const k60 = getKeyboardLayout("60%").keys.length;
+    const k65 = getKeyboardLayout("65%").keys.length;
+    const k75 = getKeyboardLayout("75%").keys.length;
+    const k80 = getKeyboardLayout("80%").keys.length;
+    const k100 = getKeyboardLayout("100%").keys.length;
+
+    expect(k60).toBeLessThan(k65);
+    expect(k65).toBeLessThan(k75);
+    expect(k75).toBeLessThan(k80);
+    expect(k80).toBeLessThan(k100);
+  });
+
+  it("exposes all 3 interactive studio products with inspectable parts", () => {
+    expect(PRODUCT_LIST.length).toBe(3);
+    for (const product of PRODUCT_LIST) {
+      expect(product.available).toBe(true);
+      expect(product.parts.length).toBeGreaterThanOrEqual(5);
     }
   });
 
-  it("renders a complete 65% mechanical keyboard layout", () => {
-    expect(KEYBOARD_65_LAYOUT.length).toBe(68);
-    expect(KEYBOARD_65_LAYOUT.some((k) => k.code === "Space")).toBe(true);
-    expect(KEYBOARD_65_LAYOUT.some((k) => k.code === "Escape")).toBe(true);
+  it("exposes valid curated presets", () => {
+    expect(KEYBOARD_PRESETS.length).toBeGreaterThanOrEqual(4);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
+import { useMemo, useRef, useState, useCallback } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import type * as THREE from "three";
@@ -9,6 +9,10 @@ import {
   KEY_UNIT,
   type KeyDef,
 } from "@/components/products/keyboard/keyLayout";
+import {
+  getLegendLabel,
+  getLegendTexture,
+} from "@/components/products/keyboard/legendTexture";
 import { pressedKeyMap, useConfigStore } from "@/store/useConfigStore";
 import { soundEngine } from "@/lib/soundEngine";
 
@@ -26,8 +30,21 @@ export function Keycap({ keyDef, color }: KeycapProps) {
   const [hovered, setHovered] = useState(false);
   const localPressedRef = useRef(false);
 
+  const layoutFormat = useConfigStore((s) => s.keyboard.layoutFormat);
+  const legendPosition = useConfigStore((s) => s.keyboard.legendPosition);
+
   const width = keyDef.width * KEY_UNIT - KEY_GAP;
   const depth = KEY_UNIT - KEY_GAP;
+
+  const displayLabel = useMemo(
+    () => getLegendLabel(keyDef.code, keyDef.label, layoutFormat),
+    [keyDef.code, keyDef.label, layoutFormat]
+  );
+
+  const legendTexture = useMemo(() => {
+    if (legendPosition === "blank" || !displayLabel) return null;
+    return getLegendTexture(displayLabel, color, legendPosition);
+  }, [displayLabel, color, legendPosition]);
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
@@ -47,9 +64,9 @@ export function Keycap({ keyDef, color }: KeycapProps) {
       if (keyboard.soundEnabled) {
         soundEngine.playKeyDown(keyboard.switchType);
       }
-      setLastTypedKey(keyDef.label || keyDef.code);
+      setLastTypedKey(displayLabel || keyDef.code);
     },
-    [keyDef.code, keyDef.label]
+    [displayLabel, keyDef.code]
   );
 
   const handlePointerUp = useCallback(() => {
@@ -107,6 +124,25 @@ export function Keycap({ keyDef, color }: KeycapProps) {
           emissiveIntensity={hovered ? 0.06 : 0}
         />
       </RoundedBox>
+
+      {/* Top-printed Legend (top-left or center) */}
+      {legendTexture && legendPosition !== "front" && (
+        <mesh
+          position={[0, KEY_HEIGHT * 0.45 + 0.022, -0.006]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[Math.min(width * 0.72, 0.28), depth * 0.68]} />
+          <meshBasicMaterial map={legendTexture} transparent depthWrite={false} />
+        </mesh>
+      )}
+
+      {/* Side-printed / Front-facing Legend */}
+      {legendTexture && legendPosition === "front" && (
+        <mesh position={[0, -0.01, depth / 2 + 0.004]}>
+          <planeGeometry args={[Math.min(width * 0.55, 0.2), 0.14]} />
+          <meshBasicMaterial map={legendTexture} transparent depthWrite={false} />
+        </mesh>
+      )}
     </group>
   );
 }

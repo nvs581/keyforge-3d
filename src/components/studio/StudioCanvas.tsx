@@ -4,6 +4,8 @@ import React, { Component, Suspense, useEffect, type ReactNode } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { KeyboardAssembly } from "@/components/products/keyboard/KeyboardAssembly";
+import { DeskLampAssembly } from "@/components/products/lamp/DeskLampAssembly";
+import { PcCaseAssembly } from "@/components/products/pccase/PcCaseAssembly";
 import { CameraRig } from "@/components/studio/CameraRig";
 import { StudioBackdrop } from "@/components/studio/StudioBackdrop";
 import { pressedKeyMap, useConfigStore } from "@/store/useConfigStore";
@@ -43,24 +45,36 @@ class WebGLErrorBoundary extends Component<
 function SnapshotBridge() {
   const { gl, scene, camera } = useThree();
   const setExportPngHandler = useConfigStore((s) => s.setExportPngHandler);
+  const activeProductId = useConfigStore((s) => s.activeProductId);
 
   useEffect(() => {
     setExportPngHandler(() => {
       gl.render(scene, camera);
       const dataUrl = gl.domElement.toDataURL("image/png");
       const link = document.createElement("a");
-      link.download = `keyforge-3d-${Date.now()}.png`;
+      link.download = `keyforge-${activeProductId}-${Date.now()}.png`;
       link.href = dataUrl;
       link.click();
     });
     return () => setExportPngHandler(null);
-  }, [gl, scene, camera, setExportPngHandler]);
+  }, [gl, scene, camera, setExportPngHandler, activeProductId]);
 
   return null;
 }
 
+function ActiveProductScene() {
+  const activeProductId = useConfigStore((s) => s.activeProductId);
+
+  if (activeProductId === "desk-lamp") {
+    return <DeskLampAssembly />;
+  }
+  if (activeProductId === "pc-case") {
+    return <PcCaseAssembly />;
+  }
+  return <KeyboardAssembly />;
+}
+
 export function StudioCanvas() {
-  // Bind physical keyboard typing -> 3D keycap depression + Web Audio sound
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -71,8 +85,11 @@ export function StudioCanvas() {
       }
       if (e.repeat) return;
 
+      const { activeProductId, keyboard, setLastTypedKey } =
+        useConfigStore.getState();
+      if (activeProductId !== "keyboard-65") return;
+
       pressedKeyMap.set(e.code, true);
-      const { keyboard, setLastTypedKey } = useConfigStore.getState();
       if (keyboard.soundEnabled) {
         soundEngine.playKeyDown(keyboard.switchType);
       }
@@ -103,7 +120,7 @@ export function StudioCanvas() {
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [4.2, 4.4, 5.4], fov: 36, near: 0.1, far: 100 }}
+          camera={{ position: [4.8, 4.8, 6.2], fov: 36, near: 0.1, far: 100 }}
           gl={{
             preserveDrawingBuffer: true,
             antialias: true,
@@ -111,7 +128,7 @@ export function StudioCanvas() {
           }}
         >
           <color attach="background" args={["#09090b"]} />
-          <fog attach="fog" args={["#09090b", 16, 36]} />
+          <fog attach="fog" args={["#09090b", 18, 42]} />
 
           <ambientLight intensity={0.45} />
           <directionalLight
@@ -121,10 +138,10 @@ export function StudioCanvas() {
             shadow-mapSize={[1024, 1024]}
             shadow-camera-near={1}
             shadow-camera-far={25}
-            shadow-camera-left={-7}
-            shadow-camera-right={7}
-            shadow-camera-top={7}
-            shadow-camera-bottom={-7}
+            shadow-camera-left={-8}
+            shadow-camera-right={8}
+            shadow-camera-top={8}
+            shadow-camera-bottom={-8}
             shadow-bias={-0.0005}
           />
           <directionalLight
@@ -135,7 +152,7 @@ export function StudioCanvas() {
 
           <Suspense fallback={null}>
             <Environment preset="studio" environmentIntensity={0.65} />
-            <KeyboardAssembly />
+            <ActiveProductScene />
             <StudioBackdrop />
           </Suspense>
 
