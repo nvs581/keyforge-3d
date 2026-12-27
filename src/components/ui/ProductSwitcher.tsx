@@ -9,13 +9,13 @@ export function ProductSwitcher() {
   const setActiveProductId = useConfigStore((s) => s.setActiveProductId);
 
   const renderIcon = (id: string) => {
-    if (id === "desk-lamp") return <LampDesk className="h-3.5 w-3.5" />;
-    if (id === "pc-case") return <Cpu className="h-3.5 w-3.5" />;
-    return <Keyboard className="h-3.5 w-3.5" />;
+    if (id === "desk-lamp") return <LampDesk className="h-3.5 w-3.5 shrink-0" />;
+    if (id === "pc-case") return <Cpu className="h-3.5 w-3.5 shrink-0" />;
+    return <Keyboard className="h-3.5 w-3.5 shrink-0" />;
   };
 
   return (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/10 bg-zinc-950/80 p-1 backdrop-blur-md">
+    <div className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-zinc-950/85 p-1 backdrop-blur-md">
       {PRODUCT_LIST.map((product) => {
         const active = activeProductId === product.id;
         return (
@@ -24,7 +24,7 @@ export function ProductSwitcher() {
             type="button"
             onClick={() => setActiveProductId(product.id)}
             title={product.name}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:py-1 sm:text-xs ${
               active
                 ? "bg-indigo-500 text-white shadow-sm"
                 : "text-zinc-400 hover:bg-white/10 hover:text-white"

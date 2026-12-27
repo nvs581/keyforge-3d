@@ -10,15 +10,19 @@ import { getProductDefinition } from "@/lib/productRegistry";
 
 export function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
 
   const activeProductId = useConfigStore((s) => s.activeProductId);
   const cameraPreset = useConfigStore((s) => s.cameraPreset);
   const cameraTrigger = useConfigStore((s) => s.cameraTrigger);
 
   const isTransitioning = useRef(false);
-  const desiredPos = useRef(new THREE.Vector3(4.2, 4.4, 5.4));
-  const desiredTarget = useRef(new THREE.Vector3(0, 0.1, 0));
+  const desiredPos = useRef(new THREE.Vector3(4.8, 4.8, 6.2));
+  const desiredTarget = useRef(new THREE.Vector3(0, 0.2, 0));
+
+  const aspect = size.width / Math.max(1, size.height);
+  // Pull camera back on portrait/narrow viewports so wide keyboards & cases fit cleanly
+  const responsiveZoom = aspect < 0.75 ? 1.55 : aspect < 1.05 ? 1.25 : 1;
 
   useEffect(() => {
     const product = getProductDefinition(activeProductId);
@@ -27,10 +31,14 @@ export function CameraRig() {
       product.cameraPresets[0];
     if (!preset) return;
 
-    desiredPos.current.set(...preset.position);
-    desiredTarget.current.set(...preset.target);
+    const target = new THREE.Vector3(...preset.target);
+    const pos = new THREE.Vector3(...preset.position);
+    const offset = pos.clone().sub(target).multiplyScalar(responsiveZoom);
+
+    desiredPos.current.copy(target).add(offset);
+    desiredTarget.current.copy(target);
     isTransitioning.current = true;
-  }, [activeProductId, cameraPreset, cameraTrigger]);
+  }, [activeProductId, cameraPreset, cameraTrigger, responsiveZoom]);
 
   useFrame((_, delta) => {
     if (!isTransitioning.current || !controlsRef.current) return;
@@ -55,7 +63,7 @@ export function CameraRig() {
       enableDamping
       dampingFactor={0.07}
       minDistance={2.8}
-      maxDistance={12}
+      maxDistance={16}
       minPolarAngle={0.08}
       maxPolarAngle={Math.PI / 2 - 0.06}
       onStart={() => {

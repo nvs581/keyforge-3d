@@ -38,7 +38,6 @@ export default function HomePage() {
   const hydrateFromUrl = useConfigStore((s) => s.hydrateFromUrl);
   const hasHydrated = useRef(false);
 
-  // Hydrate state from URL query params on mount
   useEffect(() => {
     if (window.location.search) {
       const decoded = decodeConfigFromSearchParams(window.location.search);
@@ -47,7 +46,6 @@ export default function HomePage() {
     hasHydrated.current = true;
   }, [hydrateFromUrl]);
 
-  // Keep URL synced as user customizes
   useEffect(() => {
     if (!hasHydrated.current) return;
     const query = encodeConfigToSearchParams(activeProductId, keyboard);
@@ -55,49 +53,60 @@ export default function HomePage() {
   }, [activeProductId, keyboard]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#09090b]">
-      {/* Full-viewport 3D Canvas */}
-      <StudioCanvas />
+    <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#09090b]">
+      {/* Full-viewport 3D Canvas (touch-none prevents mobile page bounce) */}
+      <div className="h-full w-full touch-none">
+        <StudioCanvas />
+      </div>
 
-      {/* Floating HUD Overlay */}
-      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-5">
-        {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-zinc-950/80 px-3.5 py-1.5 shadow-lg backdrop-blur-md">
+      {/* Mobile-First Floating HUD Overlay */}
+      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-4 lg:p-5">
+        {/* Top Bar: Mobile stacks product switcher cleanly below brand + actions */}
+        <header className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-white/10 bg-zinc-950/85 px-3 py-1.5 shadow-lg backdrop-blur-md sm:px-3.5">
               <Box className="h-4 w-4 text-indigo-400" />
-              <span className="text-sm font-semibold tracking-tight text-white">
+              <span className="text-xs font-semibold tracking-tight text-white sm:text-sm">
                 KeyForge <span className="text-indigo-400">3D</span>
               </span>
             </div>
+
+            {/* Mobile-only Share/Export inline with Brand */}
+            <div className="md:hidden">
+              <ShareExportBar />
+            </div>
+          </div>
+
+          <div className="flex justify-center md:justify-start">
             <ProductSwitcher />
           </div>
 
-          <ShareExportBar />
+          {/* Desktop Share/Export */}
+          <div className="hidden md:block">
+            <ShareExportBar />
+          </div>
         </header>
 
-        {/* Right-side Config Panel (desktop) */}
-        <div className="flex flex-1 items-center justify-end py-3">
+        {/* Right-side Config Panel (Desktop/Tablet landscape) */}
+        <div className="flex flex-1 items-center justify-end py-2">
           <ConfigPanel />
         </div>
 
-        {/* Bottom Bar: Typing Hint + Camera Presets */}
-        <footer className="mb-12 flex items-center justify-center sm:mb-0">
-          <div className="flex flex-col items-center gap-2.5">
-            <div className="hidden items-center gap-2 rounded-full border border-white/5 bg-zinc-950/60 px-3 py-1 text-[11px] text-zinc-400 backdrop-blur-sm sm:flex">
-              <Keyboard className="h-3 w-3 text-indigo-400" />
-              <span>
-                Drag to orbit · Scroll to zoom · Type or click keys to test
-                switches
+        {/* Bottom Bar: Camera Presets (lifted cleanly above mobile bottom-sheet trigger) */}
+        <footer className="mb-14 flex flex-col items-center justify-center gap-2 md:mb-0">
+          <div className="hidden items-center gap-2 rounded-full border border-white/5 bg-zinc-950/60 px-3 py-1 text-[11px] text-zinc-400 backdrop-blur-sm lg:flex">
+            <Keyboard className="h-3 w-3 text-indigo-400" />
+            <span>
+              Drag to orbit · Scroll to zoom · Type or click keys to test
+              switches
+            </span>
+            {lastTypedKey && (
+              <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-indigo-300">
+                {lastTypedKey}
               </span>
-              {lastTypedKey && (
-                <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-indigo-300">
-                  {lastTypedKey}
-                </span>
-              )}
-            </div>
-            <CameraToolbar />
+            )}
           </div>
+          <CameraToolbar />
         </footer>
       </div>
     </main>

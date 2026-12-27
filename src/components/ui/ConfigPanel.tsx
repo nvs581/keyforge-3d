@@ -759,26 +759,30 @@ export function ConfigPanel() {
 
   return (
     <>
-      <aside className="pointer-events-auto hidden max-h-[calc(100vh-7.5rem)] w-80 flex-col overflow-y-auto rounded-2xl border border-white/10 bg-zinc-950/80 shadow-2xl backdrop-blur-md md:flex">
+      <aside className="pointer-events-auto hidden max-h-[calc(100dvh-8rem)] w-72 flex-col overflow-y-auto rounded-2xl border border-white/10 bg-zinc-950/85 shadow-2xl backdrop-blur-md md:flex lg:w-80">
         {content}
       </aside>
 
+      {/* Mobile-First Bottom Sheet */}
       <div className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 md:hidden">
-        <div className="rounded-t-2xl border-t border-white/10 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
+        <div className="rounded-t-2xl border-t border-white/15 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] shadow-2xl backdrop-blur-xl">
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-4 py-3 text-xs font-semibold text-zinc-200"
+            className="flex w-full flex-col items-center gap-1.5 px-4 pb-3 pt-2 text-xs font-semibold text-zinc-100"
           >
-            <span>Customize {product.shortName}</span>
-            {mobileOpen ? (
-              <ChevronDown className="h-4 w-4 text-zinc-400" />
-            ) : (
-              <ChevronUp className="h-4 w-4 text-zinc-400" />
-            )}
+            <span className="h-1 w-10 rounded-full bg-white/20" />
+            <div className="flex w-full items-center justify-between">
+              <span>Customize {product.shortName}</span>
+              {mobileOpen ? (
+                <ChevronDown className="h-4 w-4 text-zinc-400" />
+              ) : (
+                <ChevronUp className="h-4 w-4 text-zinc-400" />
+              )}
+            </div>
           </button>
           {mobileOpen && (
-            <div className="max-h-[55vh] overflow-y-auto border-t border-white/10">
+            <div className="max-h-[60dvh] overflow-y-auto border-t border-white/10">
               {content}
             </div>
           )}
